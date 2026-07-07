@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17242F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="בדיקת רצועות">
+<title>בדיקת רצועות אלטרנטור · ROTAX</title>
+<style>
+  :root{
+    --ink:#17242F;
+    --ink-soft:#33434F;
+    --muted:#5A6C79;
+    --paper:#EDF0F2;
+    --card:#FFFFFF;
+    --line:#D6DDE2;
+    --pass:#1E7B4F;
+    --pass-bg:#E8F4EE;
+    --fail:#C22D2D;
+    --fail-bg:#FBEAEA;
+    --accent:#D0021B;
+    --focus:#2E5E8C;
+    --mono:Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:"Segoe UI","Assistant",Arial,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    padding-bottom:76px; /* room for the sticky bar */
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 12px 24px}
+
+  /* ---------- header ---------- */
+  header{
+    background:var(--ink);
+    color:#fff;
+    border-top:5px solid var(--accent);
+    padding:18px 0 16px;
+    margin-bottom:16px;
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.2em;
+    color:#9FB3C2;
+    direction:ltr;
+    text-align:right;
+    margin-bottom:4px;
+  }
+  header h1{font-size:20px;font-weight:600}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card h2{
+    font-size:14.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    margin-bottom:12px;
+  }
+  .card h2 small{font-weight:400;color:var(--muted);font-size:12px}
+
+  /* ---------- metadata ---------- */
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .meta .full{grid-column:1 / -1}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .field input{
+    width:100%;
+    height:46px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:0 12px;
+    font-size:16px;
+    font-family:inherit;
+    background:#fff;
+    color:var(--ink);
+  }
+  .field input:focus-visible{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--focus)}
+
+  /* ---------- measurement table ---------- */
+  table.grid{border-collapse:collapse;width:100%;table-layout:fixed}
+  table.grid th,table.grid td{border:1px solid var(--line);text-align:center}
+  table.grid thead th{
+    background:#F4F6F8;
+    font-size:16px;
+    font-weight:600;
+    padding:8px 2px;
+    font-family:var(--mono);
+  }
+  table.grid thead th.corner{
+    font-family:inherit;
+    font-size:11px;
+    font-weight:400;
+    color:var(--muted);
+    width:68px;
+  }
+  .angle-cell{
+    background:#F4F6F8;
+    padding:4px 2px;
+    white-space:nowrap;
+    font-family:var(--mono);
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+  }
+  .prop{
+    width:14px;height:14px;
+    vertical-align:-2px;
+    margin-inline-end:4px;
+    color:#8CA0AE;
+  }
+  table.grid td{padding:0}
+  table.grid td input{
+    width:100%;
+    height:56px;
+    border:0;
+    text-align:center;
+    font-family:var(--mono);
+    font-size:18px;
+    color:var(--ink);
+    background:transparent;
+  }
+  table.grid td input:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+  table.grid td input.ok{background:#F2FAF5}
+  table.grid td input.bad{background:var(--fail-bg);color:var(--fail);font-weight:700}
+  .grid-hint{margin-top:8px;font-size:12px;color:var(--muted)}
+
+  /* ---------- results ---------- */
+  .res-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:6px 2px;
+    border-bottom:1px dashed var(--line);
+    font-size:14px;
+  }
+  .res-row:last-of-type{border-bottom:0}
+  .res-row .v{font-family:var(--mono);font-size:16px;font-weight:600}
+  .res-sep{border-top:2px solid var(--line);margin:6px 0 4px}
+  .res-row.final{font-weight:600}
+  .checks{list-style:none;margin-top:12px}
+  .check{
+    display:flex;
+    gap:8px;
+    padding:8px 10px;
+    border-radius:8px;
+    margin-bottom:6px;
+    font-size:13px;
+    align-items:flex-start;
+  }
+  .check .ic{font-weight:700;width:16px;text-align:center;flex-shrink:0;font-family:var(--mono)}
+  .check .note{display:block;font-size:11.5px;margin-top:2px}
+  .check.pend{background:#F4F6F8;color:var(--muted)}
+  .check.pass{background:var(--pass-bg);color:var(--pass)}
+  .check.fail{background:var(--fail-bg);color:var(--fail)}
+
+  .verdict{
+    margin-top:12px;
+    border-radius:10px;
+    padding:14px 16px;
+    border:2px solid var(--line);
+    background:#F4F6F8;
+    color:var(--muted);
+  }
+  .verdict strong{display:block;font-size:18px;margin-bottom:2px}
+  .verdict span{font-size:13px}
+  .verdict.pass{background:var(--pass-bg);border-color:var(--pass);color:var(--pass)}
+  .verdict.fail{background:var(--fail-bg);border-color:var(--fail);color:var(--fail)}
+
+  /* ---------- actions ---------- */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+  button{
+    font-family:inherit;
+    font-size:15px;
+    border-radius:8px;
+    padding:13px 10px;
+    cursor:pointer;
+    border:1px solid transparent;
+  }
+  button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .btn-primary{background:var(--ink);color:#fff}
+  .btn-share{background:#1E7B4F;color:#fff;grid-column:1 / -1}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink-soft)}
+  .msg{font-size:13px;min-height:1.2em;margin-bottom:10px;text-align:center}
+  .msg.err{color:var(--fail);font-weight:600}
+  .msg.ok{color:var(--pass);font-weight:600}
+
+  /* ---------- history ---------- */
+  #hist-count{font-size:12px;color:var(--muted);font-weight:400;margin-inline-start:6px}
+  #hist-empty{color:var(--muted);font-size:13.5px;padding:4px 0}
+  .hcard{
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    margin-bottom:8px;
+  }
+  .hcard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .hcard-id strong{font-size:15px}
+  .hcard-id span{display:block;font-size:12px;color:var(--muted)}
+  .hcard-bottom{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:6px;
+  }
+  .hcard-stats{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft)}
+  .chip{
+    font-size:12px;
+    font-weight:700;
+    border-radius:5px;
+    padding:3px 10px;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .chip.pass{background:var(--pass-bg);color:var(--pass)}
+  .chip.fail{background:var(--fail-bg);color:var(--fail)}
+  .del{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:12.5px;
+    padding:4px 6px;
+    text-decoration:underline;
+  }
+  .hist-note{font-size:11.5px;color:var(--muted);margin-top:8px}
+
+  /* ---------- sticky status bar ---------- */
+  .stickybar{
+    position:fixed;
+    bottom:0;
+    right:0;
+    left:0;
+    padding:16px 12px calc(16px + env(safe-area-inset-bottom));
+    text-align:center;
+    font-size:16px;
+    font-weight:700;
+    background:var(--ink);
+    color:#DFE8EE;
+    cursor:pointer;
+    z-index:10;
+  }
+  .stickybar.pass{background:var(--pass);color:#fff}
+  .stickybar.fail{background:var(--fail);color:#fff}
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;scroll-behavior:auto!important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">ROTAX · ALTERNATOR BELT</div>
+    <h1>בדיקת מתיחות רצועות אלטרנטור</h1>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <div class="meta">
+      <div class="field full">
+        <label for="engine">מספר מנוע</label>
+        <input id="engine" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="inspector">שם הבודק</label>
+        <input id="inspector" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="test-date">תאריך</label>
+        <input id="test-date" type="date">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>מדידות מתיחות <small>Hz</small></h2>
+    <table class="grid">
+      <thead>
+        <tr>
+          <th class="corner">זווית מדחף</th>
+          <th>F</th><th>E</th><th>D</th><th>C</th>
+        </tr>
+      </thead>
+      <tbody id="grid-body"></tbody>
+    </table>
+    <p class="grid-hint">הסמן קופץ אוטומטית לתא הבא · ממלאים שורה שלמה ואז מסובבים מדחף</p>
+  </div>
+
+  <div class="card" id="results-card">
+    <h2>חישוב חי</h2>
+    <div class="res-row"><span>ממוצע C</span><span class="v" id="avgC">—</span></div>
+    <div class="res-row"><span>ממוצע D</span><span class="v" id="avgD">—</span></div>
+    <div class="res-row"><span>ממוצע E</span><span class="v" id="avgE">—</span></div>
+    <div class="res-row"><span>ממוצע F</span><span class="v" id="avgF">—</span></div>
+    <div class="res-sep"></div>
+    <div class="res-row final"><span>ממוצע C+D</span><span class="v" id="avgCD">—</span></div>
+    <div class="res-row final"><span>ממוצע E+F</span><span class="v" id="avgEF">—</span></div>
+    <div class="res-row final"><span>הפרש</span><span class="v" id="diffVal">—</span></div>
+
+    <ul class="checks">
+      <li class="check pend" id="chk1"><span class="ic">·</span><div><span class="lbl">כל 16 המדידות ≥ 110Hz</span><span class="note"></span></div></li>
+      <li class="check pend" id="chk2"><span class="ic">·</span><div><span class="lbl">שני הממוצעים הסופיים ≥ 110Hz</span><span class="note"></span></div></li>
+      <li class="check pend" id="chk3"><span class="ic">·</span><div><span class="lbl">הפרש הממוצעים ≤ 10Hz</span><span class="note"></span></div></li>
+    </ul>
+
+    <div class="verdict neutral" id="verdict">
+      <strong>הוזנו 0 מתוך 16 מדידות</strong><span>התוצאה תוצג עם השלמת כל המדידות</span>
+    </div>
+  </div>
+
+  <p class="msg" id="msg"></p>
+  <div class="actions">
+    <button class="btn-primary" id="btn-save">שמור בדיקה</button>
+    <button class="btn-ghost" id="btn-clear">נקה מדידות</button>
+    <button class="btn-share" id="btn-share">שתף סיכום בוואטסאפ</button>
+  </div>
+
+  <div class="card">
+    <h2>היסטוריית בדיקות <span id="hist-count"></span></h2>
+    <p id="hist-empty">עדיין אין בדיקות שמורות בטלפון הזה.</p>
+    <div id="hist-list"></div>
+    <p class="hist-note">ההיסטוריה נשמרת בטלפון זה בלבד — כל טלפון רואה את הבדיקות שלו.</p>
+  </div>
+
+</div>
+
+<div class="stickybar neutral" id="stickybar">הוזנו 0 מתוך 16 מדידות</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ANGLES = [0, 90, 180, 270];
+  var POINTS = ['C', 'D', 'E', 'F'];
+  var MIN_HZ = 110;
+  var MAX_DIFF = 10;
+  var STORE_KEY = 'rotax_belt_tests_mobile_v1';
+
+  var tests = [];
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function round1(n) { return Math.round(n * 10) / 10; }
+  function fmt(n) {
+    if (n === null || n === undefined) return '—';
+    var r = round1(n);
+    return (r % 1 === 0) ? String(r) : r.toFixed(1);
+  }
+
+  /* ---------- persistence ---------- */
+  function loadTests() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      tests = raw ? JSON.parse(raw) : [];
+    } catch (e) { tests = []; }
+  }
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(tests)); } catch (e) {}
+  }
+
+  /* ---------- measurement grid ---------- */
+  var inputs = [];
+
+  function buildGrid() {
+    var tbody = $('grid-body');
+    ANGLES.forEach(function (ang) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.className = 'angle-cell';
+      th.innerHTML =
+        '<svg class="prop" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + ang + 'deg)">' +
+        '<rect x="10.8" y="1.5" width="2.4" height="21" rx="1.2" fill="currentColor"/>' +
+        '<circle cx="12" cy="12" r="3" fill="currentColor"/>' +
+        '</svg><span>' + ang + '°</span>';
+      tr.appendChild(th);
+      var rowInputs = {};
+      POINTS.forEach(function (p) {
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.inputMode = 'decimal';
+        inp.dir = 'ltr';
+        inp.autocomplete = 'off';
+        inp.enterKeyHint = 'next';
+        inp.id = 'm_' + p + '_' + ang;
+        inp.dataset.point = p;
+        inp.dataset.angle = ang;
+        inp.setAttribute('aria-label', 'נקודה ' + p + ' בזווית ' + ang + ' מעלות');
+        rowInputs[p] = inp;
+      });
+      /* DOM order reversed so that on an RTL page C renders leftmost */
+      ['F', 'E', 'D', 'C'].forEach(function (p) {
+        var td = document.createElement('td');
+        td.appendChild(rowInputs[p]);
+        tr.appendChild(td);
+      });
+      /* navigation order stays logical: C, D, E, F */
+      POINTS.forEach(function (p) { inputs.push(rowInputs[p]); });
+      tbody.appendChild(tr);
+    });
+
+    inputs.forEach(function (inp, i) {
+      inp.addEventListener('input', function () {
+        var v = inp.value.replace(/[^0-9.,]/g, '').replace(/,/g, '.');
+        var parts = v.split('.');
+        if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+        if (inp.value !== v) inp.value = v;
+        recompute();
+        /* phone-friendly auto-advance: values are 3-digit Hz readings */
+        if (v.length === 3 && v.indexOf('.') === -1) {
+          var nxt = inputs[i + 1];
+          if (nxt && !nxt.value) nxt.focus();
+        }
+      });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var nxt = inputs[i + 1];
+          if (nxt) nxt.focus(); else inp.blur();
+        }
+      });
+    });
+  }
+
+  function cellVal(inp) {
+    var s = inp.value.trim();
+    if (!s) return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+
+  function colAvg(p) {
+    var sum = 0, cnt = 0;
+    ANGLES.forEach(function (a) {
+      var v = cellVal($('m_' + p + '_' + a));
+      if (v !== null) { sum += v; cnt++; }
+    });
+    return cnt === 4 ? sum / 4 : null;
+  }
+
+  /* ---------- live computation ---------- */
+  function setCheck(id, state, note) {
+    var li = $(id);
+    li.className = 'check ' + state;
+    li.querySelector('.ic').textContent = state === 'pass' ? '✓' : state === 'fail' ? '✗' : '·';
+    li.querySelector('.note').textContent = note || '';
+  }
+
+  function currentState() {
+    var filled = 0, lows = [];
+    inputs.forEach(function (inp) {
+      var v = cellVal(inp);
+      if (v !== null) {
+        filled++;
+        if (v < MIN_HZ) lows.push(inp.dataset.point + '@' + inp.dataset.angle + '°');
+      }
+    });
+    var avg = {};
+    POINTS.forEach(function (p) { avg[p] = colAvg(p); });
+    var avgCD = (avg.C !== null && avg.D !== null) ? (avg.C + avg.D) / 2 : null;
+    var avgEF = (avg.E !== null && avg.F !== null) ? (avg.E + avg.F) / 2 : null;
+    var diff = (avgCD !== null && avgEF !== null) ? Math.abs(avgCD - avgEF) : null;
+    var pass = filled === 16 && lows.length === 0 &&
+      avgCD >= MIN_HZ && avgEF >= MIN_HZ && diff <= MAX_DIFF;
+    return { filled: filled, lows: lows, avg: avg, avgCD: avgCD, avgEF: avgEF, diff: diff, pass: pass };
+  }
+
+  function verdictReasons(st) {
+    var reasons = [];
+    if (st.lows.length) reasons.push('מדידות מתחת ל־110Hz (' + st.lows.join(', ') + ')');
+    if (st.avgCD !== null && st.avgCD < MIN_HZ) reasons.push('ממוצע C+D מתחת ל־110Hz');
+    if (st.avgEF !== null && st.avgEF < MIN_HZ) reasons.push('ממוצע E+F מתחת ל־110Hz');
+    if (st.diff !== null && st.diff > MAX_DIFF) reasons.push('הפרש הממוצעים ' + fmt(st.diff) + 'Hz — מעל המותר (10Hz)');
+    return reasons;
+  }
+
+  function recompute() {
+    var st = currentState();
+
+    inputs.forEach(function (inp) {
+      var v = cellVal(inp);
+      inp.classList.remove('bad', 'ok');
+      if (v !== null) inp.classList.add(v < MIN_HZ ? 'bad' : 'ok');
+    });
+
+    POINTS.forEach(function (p) { $('avg' + p).textContent = fmt(st.avg[p]); });
+    $('avgCD').textContent = fmt(st.avgCD);
+    $('avgEF').textContent = fmt(st.avgEF);
+    $('diffVal').textContent = fmt(st.diff);
+
+    if (st.lows.length) {
+      setCheck('chk1', 'fail', 'מתחת למגבלה: ' + st.lows.join(' · '));
+    } else {
+      setCheck('chk1', st.filled === 16 ? 'pass' : 'pend', '');
+    }
+
+    var badAvgs = [];
+    if (st.avgCD !== null && st.avgCD < MIN_HZ) badAvgs.push('C+D');
+    if (st.avgEF !== null && st.avgEF < MIN_HZ) badAvgs.push('E+F');
+    if (badAvgs.length) {
+      setCheck('chk2', 'fail', 'ממוצע ' + badAvgs.join(' וגם ') + ' מתחת ל־110Hz');
+    } else if (st.avgCD !== null && st.avgEF !== null) {
+      setCheck('chk2', 'pass', '');
+    } else {
+      setCheck('chk2', 'pend', '');
+    }
+
+    if (st.diff === null) {
+      setCheck('chk3', 'pend', '');
+    } else if (st.diff <= MAX_DIFF) {
+      setCheck('chk3', 'pass', '');
+    } else {
+      setCheck('chk3', 'fail', 'הפרש בפועל: ' + fmt(st.diff) + 'Hz');
+    }
+
+    /* sticky bar */
+    var bar = $('stickybar');
+    if (st.filled < 16) {
+      bar.className = 'stickybar neutral';
+      bar.textContent = 'הוזנו ' + st.filled + ' מתוך 16 מדידות';
+    } else if (st.pass) {
+      bar.className = 'stickybar pass';
+      bar.textContent = '✓ תקין';
+    } else {
+      bar.className = 'stickybar fail';
+      bar.textContent = '✗ לא תקין — לפרטים גלול לתוצאות';
+    }
+
+    /* inline verdict */
+    var v = $('verdict');
+    if (st.filled < 16) {
+      v.className = 'verdict neutral';
+      v.innerHTML = '<strong>הוזנו ' + st.filled + ' מתוך 16 מדידות</strong><span>התוצאה תוצג עם השלמת כל המדידות</span>';
+    } else if (st.pass) {
+      v.className = 'verdict pass';
+      v.innerHTML = '<strong>✓ תקין</strong><span>כל המדידות והממוצעים בתחום המותר</span>';
+    } else {
+      v.className = 'verdict fail';
+      v.innerHTML = '<strong>✗ לא תקין</strong><span>' + verdictReasons(st).join(' · ') + '</span>';
+    }
+    return st;
+  }
+
+  /* ---------- messages ---------- */
+  var msgTimer = null;
+  function msg(text, kind) {
+    var el = $('msg');
+    el.textContent = text || '';
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+    if (msgTimer) clearTimeout(msgTimer);
+    if (text && kind === 'ok') {
+      msgTimer = setTimeout(function () { el.textContent = ''; el.className = 'msg'; }, 4000);
+    }
+  }
+
+  /* ---------- shared helpers ---------- */
+  function readMeta() {
+    var dateVal = $('test-date').value;
+    var dp = dateVal ? dateVal.split('-') : null;
+    var nowT = new Date();
+    return {
+      engine: $('engine').value.trim(),
+      inspector: $('inspector').value.trim(),
+      dateVal: dateVal,
+      ts: dp ? new Date(+dp[0], +dp[1] - 1, +dp[2], nowT.getHours(), nowT.getMinutes()).getTime() : Date.now()
+    };
+  }
+
+  function collectVals() {
+    var vals = {};
+    inputs.forEach(function (inp) {
+      vals[inp.dataset.point + inp.dataset.angle] = cellVal(inp);
+    });
+    return vals;
+  }
+
+  /* ---------- save / clear ---------- */
+  function saveTest() {
+    msg('');
+    var st = recompute();
+    if (st.filled < 16) { msg('כדי לשמור יש להשלים את כל 16 המדידות.', 'err'); return; }
+    var meta = readMeta();
+    if (!meta.engine) { msg('נא למלא מספר מנוע לפני השמירה.', 'err'); $('engine').focus(); return; }
+    if (!meta.dateVal) { msg('נא לבחור תאריך לפני השמירה.', 'err'); $('test-date').focus(); return; }
+    tests.unshift({
+      ts: meta.ts,
+      engine: meta.engine,
+      inspector: meta.inspector,
+      vals: collectVals(),
+      avg: { C: st.avg.C, D: st.avg.D, E: st.avg.E, F: st.avg.F },
+      avgCD: st.avgCD, avgEF: st.avgEF, diff: st.diff, pass: st.pass
+    });
+    persist();
+    renderHistory();
+    msg('הבדיקה נשמרה בטלפון ✓', 'ok');
+  }
+
+  function clearGrid() {
+    var any = inputs.some(function (inp) { return inp.value.trim() !== ''; });
+    if (any && !confirm('לנקות את כל 16 המדידות?')) return;
+    inputs.forEach(function (inp) { inp.value = ''; });
+    recompute();
+    msg('');
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------- WhatsApp share ---------- */
+  function buildSummary(st, meta) {
+    var d = new Date(meta.ts);
+    var lines = [];
+    lines.push('🔧 בדיקת מתיחות רצועות אלטרנטור ROTAX');
+    var idLine = 'מנוע: ' + (meta.engine || '—');
+    if (meta.inspector) idLine += ' · בודק: ' + meta.inspector;
+    idLine += ' · ' + d.toLocaleDateString('he-IL');
+    lines.push(idLine);
+    lines.push('');
+    lines.push('מדידות (Hz):');
+    var vals = collectVals();
+    ANGLES.forEach(function (a) {
+      lines.push(a + '°: C ' + vals['C' + a] + ' | D ' + vals['D' + a] + ' | E ' + vals['E' + a] + ' | F ' + vals['F' + a]);
+    });
+    lines.push('');
+    lines.push('ממוצע C+D: ' + fmt(st.avgCD) + 'Hz');
+    lines.push('ממוצע E+F: ' + fmt(st.avgEF) + 'Hz');
+    lines.push('הפרש: ' + fmt(st.diff) + 'Hz');
+    lines.push('');
+    if (st.pass) {
+      lines.push('תוצאה: ✓ תקין');
+    } else {
+      lines.push('תוצאה: ✗ לא תקין');
+      verdictReasons(st).forEach(function (r) { lines.push('· ' + r); });
+    }
+    return lines.join('\n');
+  }
+
+  function shareResult() {
+    msg('');
+    var st = recompute();
+    if (st.filled < 16) { msg('כדי לשתף יש להשלים את כל 16 המדידות.', 'err'); return; }
+    var text = buildSummary(st, readMeta());
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function () {});
+    } else {
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    }
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory() {
+    var list = $('hist-list');
+    list.innerHTML = '';
+    $('hist-count').textContent = tests.length ? (tests.length + ' בדיקות שמורות') : '';
+    $('hist-empty').style.display = tests.length ? 'none' : 'block';
+
+    tests.forEach(function (r, idx) {
+      var d = new Date(r.ts);
+      var card = document.createElement('div');
+      card.className = 'hcard';
+      var top = document.createElement('div');
+      top.className = 'hcard-top';
+      top.innerHTML =
+        '<div class="hcard-id"><strong>' + escapeHtml(r.engine) + '</strong>' +
+        '<span>' + d.toLocaleDateString('he-IL') +
+        (r.inspector ? ' · ' + escapeHtml(r.inspector) : '') + '</span></div>' +
+        '<span class="chip ' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? 'תקין' : 'לא תקין') + '</span>';
+      var bottom = document.createElement('div');
+      bottom.className = 'hcard-bottom';
+      var stats = document.createElement('span');
+      stats.className = 'hcard-stats';
+      stats.textContent = 'C+D ' + fmt(r.avgCD) + ' · E+F ' + fmt(r.avgEF) + ' · הפרש ' + fmt(r.diff);
+      var del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = 'מחיקה';
+      del.addEventListener('click', function () {
+        if (confirm('למחוק את הבדיקה הזו מההיסטוריה?')) {
+          tests.splice(idx, 1);
+          persist();
+          renderHistory();
+        }
+      });
+      bottom.appendChild(stats);
+      bottom.appendChild(del);
+      card.appendChild(top);
+      card.appendChild(bottom);
+      list.appendChild(card);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    buildGrid();
+    loadTests();
+    renderHistory();
+    recompute();
+    var now = new Date();
+    $('test-date').value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    $('btn-save').addEventListener('click', saveTest);
+    $('btn-clear').addEventListener('click', clearGrid);
+    $('btn-share').addEventListener('click', shareResult);
+    $('stickybar').addEventListener('click', function () {
+      $('results-card').scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+</body>
+</html>
